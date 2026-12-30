@@ -16,8 +16,6 @@ The `--` separates launcher flags from the command. Use it when the first argume
 
 <img src="docs/diagrams/background-command-flow.png" width="351" alt="The launcher picks a disk I/O policy, optionally acquires an exclusive lock, applies macOS task policy, and runs the command.">
 
-[Editable diagram source](docs/diagrams/background-command-flow.mmd)
-
 - All commands run through `/usr/sbin/taskpolicy -b`.
 - `--disk-intensive` adds `-g throttle`. The launcher also selects this policy for recognized disk-heavy command names such as `du`, `find`, `rsync`, and `tar`. Use the flag explicitly when those tools run inside a script or pipeline.
 - `--serialize` uses `/usr/bin/lockf` with a persistent lock file under `~/Library/Caches/local.mac-responsiveness/`. Jobs wait for the lock by default. The lock is released when the wrapped command ends, even though the file stays in place. Leave that file in place while jobs might be using it.
