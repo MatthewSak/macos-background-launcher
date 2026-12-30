@@ -1,0 +1,37 @@
+#!/bin/sh
+# Start noninteractive bulk work at native background priority. Serialization
+# is opt-in for independent heavy jobs that should not compete for resources.
+set -eu
+serialize=false
+disk_intensive=false
+usage='Usage: run-background [--serialize] [--disk-intensive] [--] command [arguments...]'
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --serialize) serialize=true; shift ;;
+        --disk-intensive) disk_intensive=true; shift ;;
+        --help) printf '%s\n' "$usage"; exit 0 ;;
+        --) shift; break ;;
+        *) break ;;
+    esac
+done
+if [ "$#" -eq 0 ]; then
+    printf '%s\n' "$usage" >&2
+    exit 64
+fi
+# The kernel's default background disk policy is utility. Long-running
+# finite disk work can yield more aggressively to interactive I/O.
+case "${1##*/}" in
+    du|find|rclone|rsync|tar|bsdtar|zip|unzip|zstd|gzip|bzip2|xz|7z|7zz|dd)
+        disk_intensive=true ;;
+esac
+if [ "$disk_intensive" = true ]; then
+    set -- /usr/sbin/taskpolicy -b -g throttle "$@"
+else
+    set -- /usr/sbin/taskpolicy -b "$@"
+fi
+if [ "$serialize" = true ]; then
+    lock_dir="$HOME/Library/Caches/local.mac-responsiveness"
+    mkdir -p "$lock_dir"
+    exec /usr/bin/lockf -ks "$lock_dir/agent-heavy-work.lock" "$@"
+fi
+exec "$@"

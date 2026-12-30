@@ -1,0 +1,35 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\title{macOS Background Launcher}
+\author{Matthew Sakhno}
+\date{}
+\begin{document}
+\maketitle
+
+\section*{Purpose}
+Large directory scans, archive jobs, and batch scripts can compete with other work for CPU and disk access. This launcher gives an explicitly selected command background priority and can coordinate heavy jobs that share a home directory.
+
+\section*{Command flow}
+The shell script parses flags, then passes the original argument list to the system scheduler wrapper. It calls \texttt{taskpolicy -b} to apply Darwin background priority to the child process. An explicit disk-intensive flag or a recognized command basename also adds \texttt{-g throttle}, setting the disk I/O policy for threads running with Darwin background priority. Child processes inherit the policy.
+
+When serialization is enabled, \texttt{lockf} acquires an exclusive lock in the user cache directory before calling \texttt{taskpolicy}. The lock is kept for the lifetime of the wrapped command and released when it exits. Keeping the lock file across runs lets waiting and subsequent processes use the same file. Jobs use the lock only when they opt in.
+
+\section*{Verification}
+\begin{tabular}{@{}p{0.33\linewidth}p{0.61\linewidth}@{}}
+\toprule
+Check & Observed result \\
+\midrule
+Argument forwarding & An argument containing spaces reached the child intact. \\
+Exit status & The disk-intensive invocation returned the child failure status. Running without a command returned usage status 64. \\
+Serialization & A second job waited for the first job to finish before writing to the shared test log. \\
+\bottomrule
+\end{tabular}
+
+\medskip
+The smoke test ran on arm64 macOS 27.3 with a temporary home. It verifies command behavior and coordination. CPU usage, disk throughput, interactive latency, and other macOS releases were outside the test scope.
+
+\section*{References}
+macOS system manuals \texttt{taskpolicy(8)} and \texttt{lockf(1)}.
+\end{document}
