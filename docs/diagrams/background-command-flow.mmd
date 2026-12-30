@@ -1,0 +1,7 @@
+flowchart LR
+    A[Command and arguments] --> B[Pick a disk I/O policy]
+    B --> C{Serialize?}
+    C -->|Yes| D[Acquire exclusive lock]
+    C -->|No| E[Apply macOS task policy]
+    D --> E
+    E --> F[Run command]

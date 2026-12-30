@@ -14,15 +14,9 @@ The `--` separates launcher flags from the command. Use it when the first argume
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[Command and arguments] --> B[Pick a disk I/O policy]
-    B --> C{Serialize?}
-    C -->|Yes| D[Acquire exclusive lock]
-    C -->|No| E[Apply macOS task policy]
-    D --> E
-    E --> F[Run command]
-```
+<img src="docs/diagrams/background-command-flow.png" width="351" alt="The launcher picks a disk I/O policy, optionally acquires an exclusive lock, applies macOS task policy, and runs the command.">
+
+[Editable diagram source](docs/diagrams/background-command-flow.mmd)
 
 - All commands run through `/usr/sbin/taskpolicy -b`.
 - `--disk-intensive` adds `-g throttle`. The launcher also selects this policy for recognized disk-heavy command names such as `du`, `find`, `rsync`, and `tar`. Use the flag explicitly when those tools run inside a script or pipeline.
